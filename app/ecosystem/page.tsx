@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MetricCard } from "@/components/metric-card";
@@ -32,19 +32,20 @@ export default function EcosystemPage() {
   const [filter, setFilter] = useState<PartnerCategory | "All">("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  useEffect(() => {
     fetchJson<EcosystemData>("/api/ecosystem/partners")
       .then((d) => setData(d))
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load partner data"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const retry = () => {
+    setLoading(true);
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   const displayed = filter === "All"
     ? (data?.partners ?? [])
@@ -57,7 +58,7 @@ export default function EcosystemPage() {
         <p className="text-sm text-muted-foreground mt-1">Partners integrating USDC and Circle infrastructure across the global financial system</p>
       </div>
 
-      {error && !loading && <ErrorCard message={error} onRetry={load} />}
+      {error && !loading && <ErrorCard message={error} onRetry={retry} />}
 
       {!error && (
       <>

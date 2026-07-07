@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { MetricCard } from "@/components/metric-card";
 import { ErrorCard } from "@/components/error-card";
 import { Card } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchJson } from "@/lib/fetch-json";
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  LineChart, Line, Legend,
+  LineChart, Line,
 } from "recharts";
 
 interface Corridor {
@@ -47,10 +47,9 @@ export default function FlowsPage() {
   const [daily, setDaily] = useState<DailyPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  useEffect(() => {
     Promise.all([
       fetchJson<{ data?: Corridor[] }>("/api/cctp/corridors"),
       fetchJson<{ data?: DailyPoint[] }>("/api/cctp/daily"),
@@ -61,11 +60,13 @@ export default function FlowsPage() {
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load CCTP data"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const retry = () => {
+    setLoading(true);
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   const totalVolume = corridors.reduce((s, c) => s + (c.total_volume_usd ?? 0), 0);
   const totalTx = corridors.reduce((s, c) => s + (c.tx_count ?? 0), 0);
@@ -88,12 +89,12 @@ export default function FlowsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">CCTP Cross-Chain Flows</h1>
-          <p className="text-sm text-muted-foreground mt-1">30-day USDC transfer volume via Circle's Cross-Chain Transfer Protocol</p>
+          <p className="text-sm text-muted-foreground mt-1">30-day USDC transfer volume via Circle&apos;s Cross-Chain Transfer Protocol</p>
         </div>
         <Badge variant="default">Dune Analytics</Badge>
       </div>
 
-      {error && !loading && <ErrorCard message={error} onRetry={load} />}
+      {error && !loading && <ErrorCard message={error} onRetry={retry} />}
 
       {!error && (
       <>

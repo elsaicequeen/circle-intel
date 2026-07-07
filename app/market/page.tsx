@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { MetricCard } from "@/components/metric-card";
 import { ErrorCard } from "@/components/error-card";
 import { Card } from "@/components/ui/card";
@@ -45,19 +45,20 @@ export default function MarketPage() {
   const [data, setData] = useState<MarketData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  useEffect(() => {
     fetchJson<MarketData>("/api/market/stablecoins")
       .then((d) => setData(d))
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load market data"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const retry = () => {
+    setLoading(true);
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   const usdc = data?.cards?.find((c) => c.symbol === "USDC");
   const totalSupply = data?.totalMarketSupply ?? (data?.cards ?? []).reduce((s, c) => s + (c.circulating ?? 0), 0);
@@ -81,7 +82,7 @@ export default function MarketPage() {
         <p className="text-sm text-muted-foreground mt-1">Supply, market share, and chain distribution · 90-day history via DefiLlama</p>
       </div>
 
-      {error && !loading && <ErrorCard message={error} onRetry={load} />}
+      {error && !loading && <ErrorCard message={error} onRetry={retry} />}
 
       {!error && (
       <>

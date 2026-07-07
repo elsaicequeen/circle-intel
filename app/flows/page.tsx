@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MetricCard } from "@/components/metric-card";
+import { ErrorCard } from "@/components/error-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line, Legend,
@@ -44,20 +46,29 @@ export default function FlowsPage() {
   const [corridors, setCorridors] = useState<Corridor[]>([]);
   const [daily, setDaily] = useState<DailyPoint[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
     Promise.all([
-      fetch("/api/cctp/corridors").then((r) => r.json()),
-      fetch("/api/cctp/daily").then((r) => r.json()),
-    ]).then(([c, d]) => {
-      setCorridors(c.data);
-      setDaily(d.data);
-      setLoading(false);
-    });
+      fetchJson<{ data?: Corridor[] }>("/api/cctp/corridors"),
+      fetchJson<{ data?: DailyPoint[] }>("/api/cctp/daily"),
+    ])
+      .then(([c, d]) => {
+        setCorridors(c.data ?? []);
+        setDaily(d.data ?? []);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load CCTP data"))
+      .finally(() => setLoading(false));
   }, []);
 
-  const totalVolume = corridors.reduce((s, c) => s + c.total_volume_usd, 0);
-  const totalTx = corridors.reduce((s, c) => s + c.tx_count, 0);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const totalVolume = corridors.reduce((s, c) => s + (c.total_volume_usd ?? 0), 0);
+  const totalTx = corridors.reduce((s, c) => s + (c.tx_count ?? 0), 0);
   const avgTransfer = totalTx > 0 ? totalVolume / totalTx : 0;
   const activePairs = corridors.length;
 
@@ -82,6 +93,10 @@ export default function FlowsPage() {
         <Badge variant="default">Dune Analytics</Badge>
       </div>
 
+      {error && !loading && <ErrorCard message={error} onRetry={load} />}
+
+      {!error && (
+      <>
       {/* Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {loading ? (
@@ -207,6 +222,8 @@ export default function FlowsPage() {
           </div>
         )}
       </Card>
+      </>
+      )}
     </div>
   );
 }

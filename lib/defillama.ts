@@ -46,6 +46,7 @@ export async function fetchStablecoins(): Promise<{
   const res = await fetch(`${BASE}/stablecoins?includePrices=true`, {
     next: { revalidate: 3600 },
   });
+  if (!res.ok) throw new Error(`DefiLlama stablecoins request failed: ${res.status}`);
   const data = await res.json();
   const allAssets = data.peggedAssets as StablecoinSummary[];
 

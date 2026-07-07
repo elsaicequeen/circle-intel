@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MetricCard } from "@/components/metric-card";
+import { ErrorCard } from "@/components/error-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchJson } from "@/lib/fetch-json";
 import type { Partner, PartnerCategory } from "@/data/partners";
 
 const CATEGORY_COLORS: Record<PartnerCategory, string> = {
@@ -29,16 +31,24 @@ export default function EcosystemPage() {
   const [data, setData] = useState<EcosystemData | null>(null);
   const [filter, setFilter] = useState<PartnerCategory | "All">("All");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    fetchJson<EcosystemData>("/api/ecosystem/partners")
+      .then((d) => setData(d))
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load partner data"))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
-    fetch("/api/ecosystem/partners")
-      .then((r) => r.json())
-      .then((d) => { setData(d); setLoading(false); });
-  }, []);
+    load();
+  }, [load]);
 
   const displayed = filter === "All"
     ? (data?.partners ?? [])
-    : (data?.byCategory[filter] ?? []);
+    : (data?.byCategory?.[filter] ?? []);
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
@@ -47,6 +57,10 @@ export default function EcosystemPage() {
         <p className="text-sm text-muted-foreground mt-1">Partners integrating USDC and Circle infrastructure across the global financial system</p>
       </div>
 
+      {error && !loading && <ErrorCard message={error} onRetry={load} />}
+
+      {!error && (
+      <>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {loading ? (
           Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)
@@ -81,7 +95,7 @@ export default function EcosystemPage() {
               }`}
             >
               <div className="text-lg font-bold" style={{ color: CATEGORY_COLORS[cat] }}>
-                {data?.byCategory[cat]?.length ?? 0}
+                {data?.byCategory?.[cat]?.length ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">{cat}</div>
             </button>
@@ -130,6 +144,8 @@ export default function EcosystemPage() {
             </Card>
           ))}
         </div>
+      )}
+      </>
       )}
     </div>
   );

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MetricCard } from "@/components/metric-card";
+import { ErrorCard } from "@/components/error-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend, BarChart, Bar,
@@ -42,23 +44,31 @@ function fmt(n: number) {
 export default function MarketPage() {
   const [data, setData] = useState<MarketData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch("/api/market/stablecoins")
-      .then((r) => r.json())
-      .then((d) => { setData(d); setLoading(false); });
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    fetchJson<MarketData>("/api/market/stablecoins")
+      .then((d) => setData(d))
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load market data"))
+      .finally(() => setLoading(false));
   }, []);
 
-  const usdc = data?.cards.find((c) => c.symbol === "USDC");
-  const totalSupply = data?.totalMarketSupply ?? (data?.cards ?? []).reduce((s, c) => s + c.circulating, 0);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const usdc = data?.cards?.find((c) => c.symbol === "USDC");
+  const totalSupply = data?.totalMarketSupply ?? (data?.cards ?? []).reduce((s, c) => s + (c.circulating ?? 0), 0);
   const usdcShare = usdc && totalSupply ? ((usdc.circulating / totalSupply) * 100).toFixed(1) : "—";
 
   // Build combined time-series for stacked area
-  const allDates = data?.histories[0]?.history.map((h) => h.date) ?? [];
+  const allDates = data?.histories?.[0]?.history?.map((h) => h.date) ?? [];
   const chartData = allDates.map((date) => {
     const row: Record<string, string | number> = { date };
-    data?.histories.forEach((h) => {
-      const pt = h.history.find((p) => p.date === date);
+    data?.histories?.forEach((h) => {
+      const pt = h.history?.find((p) => p.date === date);
       row[h.symbol] = pt ? Math.round(pt.supply / 1e9 * 100) / 100 : 0;
     });
     return row;
@@ -71,6 +81,10 @@ export default function MarketPage() {
         <p className="text-sm text-muted-foreground mt-1">Supply, market share, and chain distribution · 90-day history via DefiLlama</p>
       </div>
 
+      {error && !loading && <ErrorCard message={error} onRetry={load} />}
+
+      {!error && (
+      <>
       {/* Metric cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {loading ? (
@@ -80,7 +94,7 @@ export default function MarketPage() {
             <MetricCard label="USDC Supply" value={fmt(usdc?.circulating ?? 0)} trend={usdc?.change30d} sub="vs 30 days ago" accent="#2563eb" />
             <MetricCard label="USDC Market Share" value={`${usdcShare}%`} sub="of tracked stablecoins" accent="#2563eb" />
             <MetricCard label="Total Stablecoin Supply" value={fmt(totalSupply)} sub="All USD-pegged assets" accent="#6b7280" />
-            <MetricCard label="USDC Chains" value={String(usdc?.chains.length ?? 0)} sub="Active networks" accent="#22c55e" />
+            <MetricCard label="USDC Chains" value={String(usdc?.chains?.length ?? 0)} sub="Active networks" accent="#22c55e" />
           </>
         )}
       </div>
@@ -88,7 +102,7 @@ export default function MarketPage() {
       {/* Stablecoin cards row */}
       {!loading && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          {data?.cards.map((c) => (
+          {data?.cards?.map((c) => (
             <Card key={c.id} className="p-4 border-border" style={{ borderTop: `2px solid ${c.color}` }}>
               <div className="flex items-center gap-2 mb-2">
                 <span className="font-bold text-sm">{c.symbol}</span>
@@ -128,7 +142,7 @@ export default function MarketPage() {
                   formatter={(v, name) => [`$${Number(v).toFixed(1)}B`, name as string]}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                {data?.histories.map((h) => (
+                {data?.histories?.map((h) => (
                   <Area key={h.symbol} type="monotone" dataKey={h.symbol} stackId="1"
                     stroke={h.color} fill={h.color} fillOpacity={0.15} strokeWidth={2} />
                 ))}
@@ -143,7 +157,7 @@ export default function MarketPage() {
             <Skeleton className="h-56 w-full" />
           ) : (
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={usdc?.chains.slice(0, 8) ?? []} layout="vertical" margin={{ left: 0, right: 16 }}>
+              <BarChart data={usdc?.chains?.slice(0, 8) ?? []} layout="vertical" margin={{ left: 0, right: 16 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e4e8f2" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 10, fill: "#5d6787" }} tickFormatter={(v) => fmt(v)} stroke="#e4e8f2" />
                 <YAxis type="category" dataKey="chain" tick={{ fontSize: 11, fill: "#0d0e16" }} stroke="#e4e8f2" width={90} />
@@ -178,7 +192,7 @@ export default function MarketPage() {
               </tr>
             </thead>
             <tbody>
-              {data?.cards.map((c) => (
+              {data?.cards?.map((c) => (
                 <tr key={c.id} className="border-b border-border/50 hover:bg-secondary/30 transition-colors">
                   <td className="py-3">
                     <div className="flex items-center gap-2">
@@ -214,6 +228,8 @@ export default function MarketPage() {
           </table>
         )}
       </Card>
+      </>
+      )}
     </div>
   );
 }

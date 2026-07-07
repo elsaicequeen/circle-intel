@@ -36,3 +36,13 @@ Caution: Next.js 16 + React 19 are newer than most training data. Check `AGENTS.
 - `npm run build` passes; every page renders an error card (not skeletons) when APIs are down (test by unsetting DUNE_API_KEY).
 - No unused deps in package.json.
 - Zero test infra exists today; add at least smoke tests for the two lib modules (`lib/dune.ts` shaping, `lib/defillama.ts` share math) if adding a test runner is cheap.
+
+## Portfolio presentation (added 2026-07-07)
+
+This app doubles as a public portfolio artifact for on-chain data work, so presentation quality matters as much as features. When implementing P2 items, prioritize in this order and style:
+
+1. **Depeg monitor first** - it is the strongest demonstration of risk-signal thinking (threshold design, deviation windows, alert semantics), and the data is already fetched.
+2. **Corridor Sankey second** - visually distinctive, shows flow-analysis ability.
+3. **Add a methodology note to each view**: three short lines rendered under the page title - what it measures, why it matters, one known limitation (e.g. "corridor data covers CCTP transfers only, not bridged USDC"). This turns each page from a chart demo into analyst work.
+4. **Footer**: alongside the existing disclaimer, add a configurable author-links slot (Dune profile, GitHub) via env vars so it stays empty until set.
+5. **Query provenance**: on /flows, link the two public Dune queries (7345981, 7345982) so a reviewer can inspect the SQL behind the charts.

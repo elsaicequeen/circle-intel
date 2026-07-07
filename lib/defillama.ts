@@ -72,7 +72,7 @@ export async function fetchStablecoins(): Promise<{
 }
 
 export async function fetchStablecoinHistory(id: string): Promise<HistoricalPoint[]> {
-  const res = await fetch(`${BASE}/stablecoin/${id}`, { cache: "no-store" });
+  const res = await fetch(`${BASE}/stablecoin/${id}`, { next: { revalidate: 3600 } });
   const data = await res.json();
   return data.tokens ?? [];
 }

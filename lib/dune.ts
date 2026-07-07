@@ -7,9 +7,14 @@ export const DUNE_QUERY_IDS = {
   cctpDaily: 7345982,
 };
 
+// Keep total polling well under Vercel's serverless function limit.
+const POLL_INTERVAL_MS = 2000;
+const POLL_BUDGET_MS = 20_000;
+
 async function poll(executionId: string): Promise<Record<string, unknown>[]> {
-  for (let i = 0; i < 30; i++) {
-    await new Promise((r) => setTimeout(r, 2000));
+  const deadline = Date.now() + POLL_BUDGET_MS;
+  while (Date.now() + POLL_INTERVAL_MS <= deadline) {
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
     const res = await fetch(`${BASE}/execution/${executionId}/status`, {
       headers: { "X-Dune-API-Key": DUNE_API_KEY },
       cache: "no-store",
@@ -27,7 +32,9 @@ async function poll(executionId: string): Promise<Record<string, unknown>[]> {
       throw new Error(`Dune query ${data.state}`);
     }
   }
-  throw new Error("Dune query timed out after 60s");
+  throw new Error(
+    `Dune query still running after ${POLL_BUDGET_MS / 1000}s; results are warming up, retry shortly`
+  );
 }
 
 /**

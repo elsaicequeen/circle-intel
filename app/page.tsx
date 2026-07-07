@@ -8,7 +8,7 @@ const apps = [
     title: "CCTP Cross-Chain Flows",
     description: "30-day USDC transfer volume and corridors across all CCTP-supported chains. Powered by Dune Analytics.",
     color: "#2563eb",
-    stats: "6 chains · Real-time",
+    stats: "6 chains · Refreshed hourly",
   },
   {
     href: "/market",
@@ -24,7 +24,7 @@ const apps = [
     title: "Circle Ecosystem",
     description: "40+ Circle partners across exchanges, wallets, payments, DeFi, and fintech with integration details.",
     color: "#a855f7",
-    stats: "40+ partners · 7 categories",
+    stats: "40+ partners · Curated",
   },
 ];
 
@@ -34,13 +34,13 @@ export default function Home() {
       <div className="mb-14 text-center">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/5 text-primary text-xs font-medium mb-6">
           <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-          Mainnet · Live Data
+          Mainnet data · Refreshed hourly
         </div>
         <h1 className="text-4xl font-bold tracking-tight mb-4">
           Circle Intelligence Suite
         </h1>
         <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-          Real-time analytics on USDC flows, stablecoin market dynamics, and the Circle partner ecosystem.
+          Analytics on USDC flows and stablecoin market dynamics, plus a curated view of the Circle partner ecosystem.
         </p>
       </div>
 

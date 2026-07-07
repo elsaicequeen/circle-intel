@@ -36,8 +36,8 @@ export function Nav() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2 text-xs">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-          <span className="text-muted-foreground">Mainnet · Live</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+          <span className="text-muted-foreground">Mainnet data</span>
         </div>
       </div>
     </nav>

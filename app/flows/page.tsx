@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchJson } from "@/lib/fetch-json";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line, Legend,
 } from "recharts";
 
@@ -153,7 +153,7 @@ export default function FlowsPage() {
                 />
                 <Bar dataKey="vol" radius={[0, 4, 4, 0]}>
                   {chainVolume.map((entry) => (
-                    <rect key={entry.chain} fill={CHAIN_COLORS[entry.chain] ?? "#4b5563"} />
+                    <Cell key={entry.chain} fill={CHAIN_COLORS[entry.chain] ?? "#4b5563"} />
                   ))}
                 </Bar>
               </BarChart>
